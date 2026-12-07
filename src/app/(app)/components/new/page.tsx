@@ -24,14 +24,20 @@ export default function NewComponentPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const typeParam = searchParams.get('type') ?? 'raw_material'
+  const nameParam = searchParams.get('name') ?? ''
+  const unitParam = searchParams.get('unit') ?? ''
+  const descriptionParam = searchParams.get('description') ?? ''
+  const notesParam = searchParams.get('notes') ?? ''
+  const codeParam = searchParams.get('code') ?? ''
 
   const [loading, setLoading] = useState(false)
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([])
   const [userId, setUserId] = useState('')
   const [error, setError] = useState('')
   const [form, setForm] = useState({
-    name: '', description: '', unit: 'pcs', supplier_id: '',
-    manufacturer_part_number: '', low_stock_threshold: '', notes: '',
+    name: nameParam, description: descriptionParam,
+    unit: unitParam || 'pcs', supplier_id: '',
+    manufacturer_part_number: codeParam, low_stock_threshold: '', notes: notesParam,
     component_type: typeParam,
     initial_quantity: '',
   })
