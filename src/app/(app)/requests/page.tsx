@@ -15,6 +15,7 @@ const STATUS_TABS = [
   { value: 'under_review', label: 'Under Review' },
   { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
+  { value: 'completed', label: 'Completed' },
 ]
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
