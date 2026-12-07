@@ -105,7 +105,7 @@ export default function EditComponentPage() {
     const { error } = await supabase.from('inventory_transactions').insert({
       component_id: id,
       transaction_type: 'adjustment',
-      quantity: qty,
+      quantity: adjDir === 'add' ? qty : -qty,
       direction: adjDir === 'add' ? 1 : -1,
       notes: adjNote || (adjDir === 'add' ? 'Stock addition' : 'Stock reduction'),
       performed_by: userId || undefined,
