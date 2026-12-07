@@ -174,6 +174,11 @@ export function RequestActions({
     <div className="space-y-3">
       {error && <p className="text-sm text-[var(--destructive)] bg-red-50 px-3 py-2 rounded-md">{error}</p>}
       <div className="flex gap-2 flex-wrap">
+        {canEdit && (
+          <Link href={`/requests/${requestId}/edit`}>
+            <Button size="sm" variant="outline">Edit</Button>
+          </Link>
+        )}
         {canSubmit && (
           <Button size="sm" disabled={loading} onClick={() => performAction('submit')}>
             Submit for Review
