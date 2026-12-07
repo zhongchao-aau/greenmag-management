@@ -106,7 +106,9 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                 created_at: string; updated_at: string; requester: { full_name: string } | null
               }) => (
                 <TableRow key={req.id}>
-                  <TableCell className="font-mono text-xs text-[var(--muted-foreground)]">{req.code}</TableCell>
+                  <TableCell className="font-mono text-xs text-[var(--muted-foreground)]">
+                    <Link href={`/requests/${req.id}`} className="hover:text-[var(--primary)]">{req.code}</Link>
+                  </TableCell>
                   {isAdmin && (
                     <TableCell className="text-sm">{(req.requester as { full_name: string } | null)?.full_name ?? '—'}</TableCell>
                   )}
