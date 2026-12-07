@@ -2,7 +2,7 @@
 // Run `npx supabase gen types typescript` to refresh after schema changes
 
 export type UserRole = 'user' | 'admin'
-export type RequestStatus = 'draft' | 'submitted' | 'under_review' | 'approved' | 'changes_requested' | 'rejected' | 'closed'
+export type RequestStatus = 'draft' | 'submitted' | 'under_review' | 'approved' | 'changes_requested' | 'rejected' | 'closed' | 'completed'
 export type OrderStatus = 'draft' | 'sent' | 'confirmed' | 'partially_shipped' | 'shipped' | 'partially_received' | 'received' | 'closed'
 // Legacy values kept for backward compat; new workflow uses: created → china_dispatched → cn_transit → customs → eu_transit → delivered → received → complete
 export type ShipmentStatus = 'created' | 'china_dispatched' | 'cn_transit' | 'customs' | 'on_hold' | 'eu_transit' | 'delivered' | 'received' | 'complete' | 'dispatched' | 'in_transit' | 'out_for_delivery' | 'exception' | 'returned'
