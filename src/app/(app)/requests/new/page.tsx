@@ -141,7 +141,7 @@ export default function NewRequestPage() {
         `Name: ${newComponent.name}`,
         newComponent.code ? `Code: ${newComponent.code}` : null,
         `Unit: ${newComponent.unit}`,
-        `Type: ${newComponent.type}`,
+        `Type: ${COMPONENT_TYPES.find(ct => ct.value === newComponent.type)?.label ?? newComponent.type}`,
         newComponent.description ? `Description: ${newComponent.description}` : null,
         notes.trim() ? `\nAdditional notes: ${notes.trim()}` : null,
       ].filter(Boolean)
