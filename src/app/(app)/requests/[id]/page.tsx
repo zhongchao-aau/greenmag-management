@@ -233,6 +233,8 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
             requestType={request.request_type}
             variantId={req.variant_id}
             quantityToBuild={req.quantity_to_build}
+            requestNotes={request.notes ?? undefined}
+            componentId={(items ?? [])[0]?.component?.id ?? undefined}
           />
 
           <Card>
