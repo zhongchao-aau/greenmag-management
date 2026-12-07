@@ -41,6 +41,7 @@ export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   changes_requested: 'Changes Requested',
   rejected: 'Rejected',
   closed: 'Closed',
+  completed: 'Completed',
 }
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
@@ -89,6 +90,7 @@ export function requestStatusClass(status: RequestStatus): string {
     changes_requested: 'badge-changes',
     rejected: 'badge-rejected',
     closed: 'badge-closed',
+    completed: 'badge-approved',
   }
   return map[status] ?? 'badge-draft'
 }
