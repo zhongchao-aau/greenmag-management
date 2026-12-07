@@ -16,6 +16,8 @@ interface Props {
   requestType?: string
   variantId?: string
   quantityToBuild?: number
+  requestNotes?: string
+  componentId?: string
 }
 
 export function SampleActions({ id, currentStatus }: { id: string; currentStatus: string }) {
@@ -40,7 +42,6 @@ export function SampleActions({ id, currentStatus }: { id: string; currentStatus
     setLoading(true)
     const supabase = createClient()
 
-    // Consume BOM components from inventory when marking as manufactured
     if (next === 'manufactured') {
       const { data: sample } = await supabase
         .from('samples')
@@ -110,6 +111,8 @@ export function RequestActions({
   requestType,
   variantId,
   quantityToBuild,
+  requestNotes,
+  componentId,
 }: Props) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -157,6 +160,12 @@ export function RequestActions({
           .update({ status: 'rejected', reviewed_at: new Date().toISOString() })
           .eq('id', requestId)
         if (err) throw err
+      } else if (action === 'complete') {
+        const { error: err } = await supabase
+          .from('purchase_requests')
+          .update({ status: 'completed' })
+          .eq('id', requestId)
+        if (err) throw err
       }
 
       router.refresh()
@@ -166,6 +175,40 @@ export function RequestActions({
       setLoading(false)
     }
   }
+
+  // Build the Process URL for component requests
+  function buildProcessUrl(): string {
+    if (requestType === 'component_update' && componentId) {
+      return `/components/${componentId}/edit`
+    }
+    if (requestType === 'component_new' && requestNotes) {
+      const params = new URLSearchParams()
+      const lines = requestNotes.split('\n')
+      for (const line of lines) {
+        if (line.startsWith('Name: ')) params.set('name', line.slice(6))
+        else if (line.startsWith('Code: ')) params.set('code', line.slice(6))
+        else if (line.startsWith('Unit: ')) params.set('unit', line.slice(6))
+        else if (line.startsWith('Type: ')) {
+          const typeLabel = line.slice(6)
+          const typeMap: Record<string, string> = {
+            'Raw Material': 'raw_material',
+            'Consumable': 'consumable',
+            'Equipment': 'equipment',
+          }
+          params.set('type', typeMap[typeLabel] ?? 'raw_material')
+        }
+        else if (line.startsWith('Description: ')) params.set('description', line.slice(13))
+        else if (line.startsWith('Additional notes: ')) params.set('notes', line.slice(18))
+      }
+      params.set('from_request', requestId)
+      return `/components/new?${params.toString()}`
+    }
+    return '/components/new'
+  }
+
+  const isComponentRequest = requestType === 'component_new' || requestType === 'component_update'
+  const showProcess = isAdmin && status === 'approved' && isComponentRequest
+  const showComplete = isAdmin && status === 'approved' && isComponentRequest
 
   // Show "Create Order" link for admin on approved procure requests
   const showCreateOrder = isAdmin && status === 'approved' && requestType === 'procure'
@@ -211,6 +254,25 @@ export function RequestActions({
           >
             Create Purchase Order →
           </Link>
+        </div>
+      )}
+      {showProcess && (
+        <div className="pt-1 border-t border-[var(--border)]">
+          <p className="text-xs text-[var(--muted-foreground)] mb-2">
+            {requestType === 'component_new'
+              ? 'Request approved — create the component in the system:'
+              : 'Request approved — apply the component update:'}
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            <Link href={buildProcessUrl()}>
+              <Button size="sm">Process →</Button>
+            </Link>
+            {showComplete && (
+              <Button size="sm" variant="outline" disabled={loading} onClick={() => performAction('complete')}>
+                Mark as Completed
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>
