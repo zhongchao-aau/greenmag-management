@@ -91,6 +91,7 @@ input[type="password"] {
 .badge-passed      { background: #dcfce7; color: #166534; }
 .badge-failed      { background: #fee2e2; color: #991b1b; }
 .badge-pending     { background: #fef3c7; color: #92400e; }
+.badge-measurement { background: #f3e8ff; color: #7e22ce; }
 .badge-low-stock   { background: #fee2e2; color: #991b1b; }
 .badge-in-stock    { background: #dcfce7; color: #166534; }
 .badge-cancelled   { background: #fee2e2; color: #991b1b; }
