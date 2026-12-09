@@ -23,7 +23,7 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_CLASS: Record<string, string> = {
   approved_to_build: 'badge-draft',
   manufacturing: 'badge-under-review',
-  measurement: 'badge-under-review',
+  measurement: 'badge-pending',
   reliability_testing: 'badge-ordered',
   failure_analysis: 'badge-cancelled',
   mission_complete: 'badge-approved',
