@@ -78,7 +78,7 @@ export default async function SamplesPage() {
               <TableHead>Name</TableHead>
               <TableHead>Product</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Manufactured</TableHead>
+              <TableHead>Updated</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -88,7 +88,7 @@ export default async function SamplesPage() {
                   <EmptyState
                     icon={<FlaskConical className="w-8 h-8 text-[var(--muted-foreground)]" />}
                     title="No samples yet"
-                    description={isAdmin ? 'Register your first manufactured sample.' : 'No samples have been registered yet.'}
+                    description={isAdmin ? 'Register your first Updated sample.' : 'No samples have been registered yet.'}
                     action={isAdmin ? <Link href="/samples/new"><Button size="sm"><Plus className="w-4 h-4 mr-1.5" />Register Sample</Button></Link> : undefined}
                   />
                 </TableCell>
