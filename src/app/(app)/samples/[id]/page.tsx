@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { SampleEdit } from './sample-edit'
 
+export const dynamic = 'force-dynamic'
+
 const STATUS_LABELS: Record<string, string> = {
   approved_to_build: 'Approved to Build',
   manufacturing: 'Manufacturing',
@@ -28,7 +30,8 @@ const STATUS_CLASS: Record<string, string> = {
   reference: 'bg-indigo-100 text-indigo-800',
 }
 
-export default async function SampleDetailPage({ params }: { params: { id: string } }) {
+export default async function SampleDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -43,7 +46,7 @@ export default async function SampleDetailPage({ params }: { params: { id: strin
   const { data: sample } = await supabase
     .from('samples')
     .select('id, code, variant_serial, status, manufacture_date, notes, created_at, variant:product_variants(id, name, code, product:products(id, name))')
-    .eq('id', params.id)
+    .eq('id', id)
     .single()
 
   if (!sample) notFound()
@@ -62,7 +65,7 @@ export default async function SampleDetailPage({ params }: { params: { id: strin
   const { data: history } = await supabase
     .from('sample_status_history')
     .select('*')
-    .eq('sample_id', params.id)
+    .eq('sample_id', id)
     .order('changed_at', { ascending: false })
 
   const typedHistory = (history ?? []) as {
