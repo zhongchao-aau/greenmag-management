@@ -1,13 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
-import { redirect, notFound } from 'next/navigation'
-import Link from 'next/link'
-import { Badge } from '@/components/ui/badge'
+import { notFound } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, FlaskConical } from 'lucide-react'
-import { formatDate } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
 import { SampleEdit } from './sample-edit'
-export const dynamic = 'force-dynamic'
-
 
 const STATUS_LABELS: Record<string, string> = {
   approved_to_build: 'Approved to Build',
@@ -21,138 +16,185 @@ const STATUS_LABELS: Record<string, string> = {
   reference: 'Reference',
 }
 
-
 const STATUS_CLASS: Record<string, string> = {
-  approved_to_build: 'badge-draft',
-  manufacturing: 'badge-under-review',
-  measurement: 'badge-under-review',
-  reliability_testing: 'badge-ordered',
-  failure_analysis: 'badge-cancelled',
-  mission_complete: 'badge-approved',
-  scrapped: 'badge-cancelled',
-  deployed: 'badge-approved',
-  reference: 'badge-pending',
+  approved_to_build: 'bg-blue-100 text-blue-800',
+  manufacturing: 'bg-yellow-100 text-yellow-800',
+  measurement: 'bg-purple-100 text-purple-800',
+  reliability_testing: 'bg-orange-100 text-orange-800',
+  failure_analysis: 'bg-red-100 text-red-800',
+  mission_complete: 'bg-green-100 text-green-800',
+  scrapped: 'bg-gray-100 text-gray-800',
+  deployed: 'bg-teal-100 text-teal-800',
+  reference: 'bg-indigo-100 text-indigo-800',
 }
 
-
-export default async function SampleDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+export default async function SampleDetailPage({ params }: { params: { id: string } }) {
   const supabase = await createClient()
+
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user?.id ?? '')
+    .single()
 
-
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (!profile) redirect('/login')
-  const isAdmin = profile.role === 'admin'
-
+  const isAdmin = profile?.role === 'admin'
 
   const { data: sample } = await supabase
     .from('samples')
-    .select(`
-      id, code, variant_serial, status, manufacture_date, notes, created_at,
-      variant:product_variants(id, name, code, product:products(id, name))
-    `)
-    .eq('id', id)
+    .select('id, code, variant_serial, status, manufacture_date, notes, created_at, variant:product_variants(id, name, code, product:products(id, name))')
+    .eq('id', params.id)
     .single()
-
 
   if (!sample) notFound()
 
-
-  const s = sample as {
-    id: string; code: string; variant_serial: number; status: string;
-    manufacture_date: string | null; notes: string | null; created_at: string;
+  const typedSample = sample as {
+    id: string
+    code: string
+    variant_serial: number
+    status: string
+    manufacture_date: string | null
+    notes: string | null
+    created_at: string
     variant: { id: string; name: string; code: string; product: { id: string; name: string } | null } | null
   }
 
+  const { data: history } = await supabase
+    .from('sample_status_history')
+    .select('*')
+    .eq('sample_id', params.id)
+    .order('changed_at', { ascending: false })
 
-  const displayName = s.variant
-    ? `${s.variant.name} #${String(s.variant_serial).padStart(3, '0')}`
-    : s.code
-
+  const typedHistory = (history ?? []) as {
+    id: string
+    sample_id: string
+    status: string
+    changed_by_email: string | null
+    changed_at: string
+  }[]
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <Link href="/samples" className="flex items-center gap-1.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] mb-6">
-        <ArrowLeft className="w-4 h-4" />Back to Samples
-      </Link>
+    <div className="p-6 max-w-6xl mx-auto">
+      {/* Header */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">{typedSample.code}</h1>
+        <p className="text-muted-foreground text-sm mt-1">
+          {typedSample.variant?.product?.name} · {typedSample.variant?.name} · Serial #{typedSample.variant_serial}
+        </p>
+      </div>
 
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid grid-cols-3 gap-6">
+        {/* LEFT COLUMN (col-span-2) */}
+        <div className="col-span-2 space-y-6">
+          {/* Sample Info Card */}
           <Card>
             <CardHeader>
-              <div className="flex items-start gap-3">
-                <FlaskConical className="w-5 h-5 text-violet-500 mt-0.5 shrink-0" />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-sm text-[var(--muted-foreground)]">{s.code}</span>
-                      <Badge className={`${STATUS_CLASS[s.status] ?? 'badge-draft'} text-xs`}>
-                        {STATUS_LABELS[s.status] ?? s.status}
-                      </Badge>
-                    </div>
-                    <SampleEdit
-                      sampleId={s.id}
-                      status={s.status}
-                      manufactureDate={s.manufacture_date}
-                      notes={s.notes}
-                      isAdmin={isAdmin}
-                    />
-                  </div>
-                  <CardTitle className="text-lg">{displayName}</CardTitle>
-                  {s.variant?.product && (
-                    <p className="text-sm text-[var(--muted-foreground)] mt-1">
-                      <Link href={`/products/${s.variant.product.id}`} className="hover:text-[var(--primary)]">
-                        {s.variant.product.name}
-                      </Link>
-                      {' · '}
-                      <Link href={`/products/${s.variant.product.id}`} className="hover:text-[var(--primary)]">
-                        {s.variant.name}
-                      </Link>
-                    </p>
-                  )}
-                </div>
-              </div>
+              <CardTitle>Sample Details</CardTitle>
             </CardHeader>
-          </Card>
-
-
-          {s.notes && (
-            <Card>
-              <CardHeader><CardTitle className="text-sm">Notes</CardTitle></CardHeader>
-              <CardContent>
-                <p className="text-sm whitespace-pre-wrap">{s.notes}</p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-
-        {/* Sidebar */}
-        <div className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle className="text-sm">Details</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-[var(--muted-foreground)]">Serial</span>
-                <span className="font-mono">#{String(s.variant_serial).padStart(3, '0')}</span>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Status</span>
+                <Badge className={STATUS_CLASS[typedSample.status] ?? 'bg-gray-100 text-gray-800'}>
+                  {STATUS_LABELS[typedSample.status] ?? typedSample.status}
+                </Badge>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--muted-foreground)]">Manufactured</span>
-                <span>{formatDate(s.manufacture_date)}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Code</span>
+                <span className="text-sm font-mono">{typedSample.code}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--muted-foreground)]">Registered</span>
-                <span>{formatDate(s.created_at)}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Variant</span>
+                <span className="text-sm">{typedSample.variant?.name ?? '—'}</span>
               </div>
-              {s.variant && (
-                <div className="flex justify-between">
-                  <span className="text-[var(--muted-foreground)]">Variant ID</span>
-                  <span className="font-mono text-xs">{s.variant.code}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Serial #</span>
+                <span className="text-sm">{typedSample.variant_serial}</span>
+              </div>
+              {typedSample.manufacture_date && (
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Manufacture Date</span>
+                  <span className="text-sm">{typedSample.manufacture_date}</span>
                 </div>
               )}
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Created</span>
+                <span className="text-sm">{new Date(typedSample.created_at).toLocaleDateString()}</span>
+              </div>
+              {typedSample.notes && (
+                <div className="pt-2 border-t">
+                  <p className="text-sm text-muted-foreground mb-1">Notes</p>
+                  <p className="text-sm">{typedSample.notes}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Status History Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm font-medium">Status History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {typedHistory.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No status changes recorded yet.</p>
+              ) : (
+                <div className="relative">
+                  <div className="absolute left-2 top-0 bottom-0 w-px bg-border" />
+                  <div className="space-y-4">
+                    {typedHistory.map((entry) => (
+                      <div key={entry.id} className="flex gap-4 pl-6 relative">
+                        <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full border-2 border-background bg-border" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge className={`${STATUS_CLASS[entry.status] ?? 'bg-gray-100 text-gray-800'} text-xs`}>
+                              {STATUS_LABELS[entry.status] ?? entry.status}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {new Date(entry.changed_at).toLocaleString()}
+                            </span>
+                          </div>
+                          {entry.changed_by_email && (
+                            <p className="text-xs text-muted-foreground mt-0.5">{entry.changed_by_email}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* RIGHT COLUMN (col-span-1) */}
+        <div className="space-y-6">
+          {isAdmin && (
+            <SampleEdit
+              sampleId={typedSample.id}
+              status={typedSample.status}
+              manufactureDate={typedSample.manufacture_date}
+              notes={typedSample.notes}
+            />
+          )}
+
+          {/* Product Info Card */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium">Product</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div>
+                <p className="text-xs text-muted-foreground">Product</p>
+                <p className="text-sm">{typedSample.variant?.product?.name ?? '—'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Variant</p>
+                <p className="text-sm">{typedSample.variant?.name ?? '—'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Variant Code</p>
+                <p className="text-sm font-mono">{typedSample.variant?.code ?? '—'}</p>
+              </div>
             </CardContent>
           </Card>
         </div>
