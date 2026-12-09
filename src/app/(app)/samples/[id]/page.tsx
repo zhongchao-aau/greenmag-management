@@ -138,33 +138,45 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
               <CardTitle className="text-sm font-medium">Status History</CardTitle>
             </CardHeader>
             <CardContent>
-              {typedHistory.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No status changes recorded yet.</p>
-              ) : (
-                <div className="relative">
-                  <div className="absolute left-2 top-0 bottom-0 w-px bg-border" />
-                  <div className="space-y-4">
-                    {typedHistory.map((entry) => (
-                      <div key={entry.id} className="flex gap-4 pl-6 relative">
-                        <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full border-2 border-background bg-border" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge className={`${STATUS_CLASS[entry.status] ?? 'bg-gray-100 text-gray-800'} text-xs`}>
-                              {STATUS_LABELS[entry.status] ?? entry.status}
-                            </Badge>
-                            <span className="text-xs text-muted-foreground">
-                              {new Date(entry.changed_at).toLocaleString()}
-                            </span>
-                          </div>
-                          {entry.changed_by_email && (
-                            <p className="text-xs text-muted-foreground mt-0.5">{entry.changed_by_email}</p>
-                          )}
+              <div className="relative">
+                <div className="absolute left-2 top-0 bottom-0 w-px bg-border" />
+                <div className="space-y-4">
+                  {typedHistory.map((entry) => (
+                    <div key={entry.id} className="flex gap-4 pl-6 relative">
+                      <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full border-2 border-background bg-border" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge className={`${STATUS_CLASS[entry.status] ?? 'bg-gray-100 text-gray-800'} text-xs`}>
+                            {STATUS_LABELS[entry.status] ?? entry.status}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(entry.changed_at).toLocaleString()}
+                          </span>
                         </div>
+                        {entry.changed_by_email && (
+                          <p className="text-xs text-muted-foreground mt-0.5">{entry.changed_by_email}</p>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
+                  {typedHistory.length === 0 && (
+                    <div className="flex gap-4 pl-6 relative">
+                      <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full border-2 border-background bg-border" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge className={`${STATUS_CLASS[typedSample.status] ?? 'bg-gray-100 text-gray-800'} text-xs`}>
+                            {STATUS_LABELS[typedSample.status] ?? typedSample.status}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(typedSample.created_at).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">Initial status</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </CardContent>
           </Card>
         </div>
