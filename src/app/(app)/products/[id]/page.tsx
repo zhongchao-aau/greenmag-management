@@ -4,9 +4,8 @@ import Link from 'next/link'
 import { ArrowLeft, Edit } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AddVariantForm } from './add-variant-form'
-import { BomManager } from './bom-manager'
+import { VariantManager } from './variant-manager'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -107,60 +106,13 @@ export default async function ProductDetailPage({ params }: PageProps) {
         ) : (
           <div className="space-y-4 mt-4">
             {variants.map(variant => (
-              <div key={variant.id} className="border border-[var(--border)] rounded-lg overflow-hidden bg-[var(--card)]">
-                <div className="flex items-center justify-between px-4 py-3 bg-[var(--secondary)] border-b border-[var(--border)]">
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-sm font-medium text-[var(--primary)]">{variant.code}</span>
-                    <span className="font-medium text-sm">{variant.name}</span>
-                    <Badge className={statusClass[variant.status] ?? 'badge-pending'}>{variant.status}</Badge>
-                  </div>
-                </div>
-
-                {/* BOM for this variant */}
-                <div className="p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Bill of Materials</h3>
-                    <span className="text-xs text-[var(--muted-foreground)]">{variant.bill_of_materials?.length ?? 0} component(s)</span>
-                  </div>
-
-                  {variant.bill_of_materials && variant.bill_of_materials.length > 0 ? (
-                    <Table className="mb-3">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Component</TableHead>
-                          <TableHead>ID</TableHead>
-                          <TableHead>Qty</TableHead>
-                          <TableHead>Unit</TableHead>
-                          <TableHead>Notes</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {variant.bill_of_materials.map((bom: {
-                          id: string
-                          quantity: number
-                          unit: string | null
-                          notes: string | null
-                          component: { id: string; code: string; name: string; unit: string | null } | null
-                        }) => (
-                          <TableRow key={bom.id}>
-                            <TableCell className="font-medium">{bom.component?.name ?? '—'}</TableCell>
-                            <TableCell className="font-mono text-xs text-[var(--muted-foreground)]">{bom.component?.code ?? '—'}</TableCell>
-                            <TableCell>{bom.quantity}</TableCell>
-                            <TableCell className="text-[var(--muted-foreground)]">{bom.unit ?? bom.component?.unit ?? '—'}</TableCell>
-                            <TableCell className="text-[var(--muted-foreground)]">{bom.notes ?? '—'}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  ) : (
-                    <p className="text-sm text-[var(--muted-foreground)] mb-3">No components in BOM yet.</p>
-                  )}
-
-                  {isAdmin && components && (
-                    <BomManager variantId={variant.id} components={components} />
-                  )}
-                </div>
-              </div>
+              <VariantManager
+                key={variant.id}
+                variant={variant}
+                components={components ?? []}
+                isAdmin={isAdmin}
+                statusClass={statusClass}
+              />
             ))}
           </div>
         )}
