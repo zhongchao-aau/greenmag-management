@@ -64,6 +64,7 @@ export function SampleEdit({ sampleId, status, manufactureDate, notes }: SampleE
       sample_id: sampleId,
       status: form.status,
       changed_by_email: user?.email ?? null,
+      notes: form.notes || null,
     })
 
     setLoading(false)
