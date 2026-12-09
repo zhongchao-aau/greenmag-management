@@ -19,15 +19,15 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 const STATUS_CLASS: Record<string, string> = {
-  approved_to_build: 'bg-blue-100 text-blue-800',
-  manufacturing: 'bg-yellow-100 text-yellow-800',
-  measurement: 'bg-purple-100 text-purple-800',
-  reliability_testing: 'bg-orange-100 text-orange-800',
-  failure_analysis: 'bg-red-100 text-red-800',
-  mission_complete: 'bg-green-100 text-green-800',
-  scrapped: 'bg-gray-100 text-gray-800',
-  deployed: 'bg-teal-100 text-teal-800',
-  reference: 'bg-indigo-100 text-indigo-800',
+  approved_to_build: 'badge-draft',
+  manufacturing: 'badge-under-review',
+  measurement: 'badge-under-review',
+  reliability_testing: 'badge-ordered',
+  failure_analysis: 'badge-cancelled',
+  mission_complete: 'badge-approved',
+  scrapped: 'badge-cancelled',
+  deployed: 'badge-approved',
+  reference: 'badge-pending',
 }
 
 export default async function SampleDetailPage({ params }: { params: Promise<{ id: string }> }) {
