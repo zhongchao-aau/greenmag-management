@@ -5,27 +5,35 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, FlaskConical } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
+import { SampleEdit } from './sample-edit'
 export const dynamic = 'force-dynamic'
+
 
 const STATUS_LABELS: Record<string, string> = {
   approved_to_build: 'Approved to Build',
   manufacturing: 'Manufacturing',
-  in_test: 'In Test',
+  measurement: 'Measurement',
+  reliability_testing: 'Reliability Testing',
   failure_analysis: 'Failure Analysis',
-  passed: 'Passed',
-  retired: 'Retired',
+  mission_complete: 'Mission Complete',
   scrapped: 'Scrapped',
+  deployed: 'Deployed',
+  reference: 'Reference',
 }
+
 
 const STATUS_CLASS: Record<string, string> = {
   approved_to_build: 'badge-draft',
   manufacturing: 'badge-under-review',
-  in_test: 'badge-under-review',
+  measurement: 'badge-under-review',
+  reliability_testing: 'badge-ordered',
   failure_analysis: 'badge-cancelled',
-  passed: 'badge-approved',
-  retired: 'badge-ordered',
+  mission_complete: 'badge-approved',
   scrapped: 'badge-cancelled',
+  deployed: 'badge-approved',
+  reference: 'badge-pending',
 }
+
 
 export default async function SampleDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -33,8 +41,11 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
+
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
   if (!profile) redirect('/login')
+  const isAdmin = profile.role === 'admin'
+
 
   const { data: sample } = await supabase
     .from('samples')
@@ -45,7 +56,9 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
     .eq('id', id)
     .single()
 
+
   if (!sample) notFound()
+
 
   const s = sample as {
     id: string; code: string; variant_serial: number; status: string;
@@ -53,15 +66,18 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
     variant: { id: string; name: string; code: string; product: { id: string; name: string } | null } | null
   }
 
+
   const displayName = s.variant
     ? `${s.variant.name} #${String(s.variant_serial).padStart(3, '0')}`
     : s.code
+
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <Link href="/samples" className="flex items-center gap-1.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] mb-6">
         <ArrowLeft className="w-4 h-4" />Back to Samples
       </Link>
+
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
@@ -70,11 +86,20 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
               <div className="flex items-start gap-3">
                 <FlaskConical className="w-5 h-5 text-violet-500 mt-0.5 shrink-0" />
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className="font-mono text-sm text-[var(--muted-foreground)]">{s.code}</span>
-                    <Badge className={`${STATUS_CLASS[s.status] ?? 'badge-draft'} text-xs`}>
-                      {STATUS_LABELS[s.status] ?? s.status}
-                    </Badge>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-sm text-[var(--muted-foreground)]">{s.code}</span>
+                      <Badge className={`${STATUS_CLASS[s.status] ?? 'badge-draft'} text-xs`}>
+                        {STATUS_LABELS[s.status] ?? s.status}
+                      </Badge>
+                    </div>
+                    <SampleEdit
+                      sampleId={s.id}
+                      status={s.status}
+                      manufactureDate={s.manufacture_date}
+                      notes={s.notes}
+                      isAdmin={isAdmin}
+                    />
                   </div>
                   <CardTitle className="text-lg">{displayName}</CardTitle>
                   {s.variant?.product && (
@@ -93,6 +118,7 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
             </CardHeader>
           </Card>
 
+
           {s.notes && (
             <Card>
               <CardHeader><CardTitle className="text-sm">Notes</CardTitle></CardHeader>
@@ -102,6 +128,7 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
             </Card>
           )}
         </div>
+
 
         {/* Sidebar */}
         <div className="space-y-4">
