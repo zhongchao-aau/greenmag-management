@@ -115,7 +115,7 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
               </div>
               {typedSample.manufacture_date && (
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Manufacture Date</span>
+                  <span className="text-sm text-muted-foreground">Date</span>
                   <span className="text-sm">{typedSample.manufacture_date}</span>
                 </div>
               )}
