@@ -95,7 +95,7 @@ export function SampleEdit({ sampleId, status, manufactureDate, notes }: SampleE
         </div>
 
         <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Manufacture Date</label>
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">Date</label>
           <input
             type="date"
             className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
