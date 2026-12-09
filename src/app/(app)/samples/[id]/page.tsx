@@ -73,6 +73,7 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
     sample_id: string
     status: string
     changed_by_email: string | null
+    notes: string | null
     changed_at: string
   }[]
 
@@ -155,6 +156,9 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
                         </div>
                         {entry.changed_by_email && (
                           <p className="text-xs text-muted-foreground mt-0.5">{entry.changed_by_email}</p>
+                        )}
+                        {entry.notes && (
+                          <p className="text-xs text-muted-foreground mt-0.5 italic">{entry.notes}</p>
                         )}
                       </div>
                     </div>
