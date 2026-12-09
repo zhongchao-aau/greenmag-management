@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import Link from 'next/link'
+import { ChevronLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -79,6 +81,11 @@ export default async function SampleDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
+      {/* Back */}
+      <Link href="/samples" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4">
+        <ChevronLeft className="w-4 h-4" />Back to Samples
+      </Link>
+
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold">{typedSample.code}</h1>
