@@ -8,34 +8,43 @@ import { Plus, FlaskConical } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 export const dynamic = 'force-dynamic'
 
+
 const STATUS_LABELS: Record<string, string> = {
   approved_to_build: 'Approved to Build',
   manufacturing: 'Manufacturing',
-  in_test: 'In Test',
+  measurement: 'Measurement',
+  reliability_testing: 'Reliability Testing',
   failure_analysis: 'Failure Analysis',
-  passed: 'Passed',
-  retired: 'Retired',
+  mission_complete: 'Mission Complete',
   scrapped: 'Scrapped',
+  deployed: 'Deployed',
+  reference: 'Reference',
 }
+
 
 const STATUS_CLASS: Record<string, string> = {
   approved_to_build: 'badge-draft',
   manufacturing: 'badge-under-review',
-  in_test: 'badge-under-review',
+  measurement: 'badge-under-review',
+  reliability_testing: 'badge-ordered',
   failure_analysis: 'badge-cancelled',
-  passed: 'badge-approved',
-  retired: 'badge-ordered',
+  mission_complete: 'badge-approved',
   scrapped: 'badge-cancelled',
+  deployed: 'badge-approved',
+  reference: 'badge-pending',
 }
+
 
 export default async function SamplesPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
+
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
   if (!profile) redirect('/login')
   const isAdmin = profile.role === 'admin'
+
 
   const { data: samples } = await supabase
     .from('samples')
@@ -44,6 +53,7 @@ export default async function SamplesPage() {
       variant:product_variants(id, name, product:products(name))
     `)
     .order('created_at', { ascending: false })
+
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -58,6 +68,7 @@ export default async function SamplesPage() {
           </Link>
         )}
       </div>
+
 
       <div className="card overflow-hidden">
         <Table>
