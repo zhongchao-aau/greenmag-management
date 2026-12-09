@@ -2,8 +2,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Edit, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Check } from 'lucide-react'
 
 const STATUS_LABELS: Record<string, string> = {
   approved_to_build: 'Approved to Build',
@@ -22,12 +23,10 @@ interface SampleEditProps {
   status: string
   manufactureDate: string | null
   notes: string | null
-  isAdmin: boolean
 }
 
-export function SampleEdit({ sampleId, status, manufactureDate, notes, isAdmin }: SampleEditProps) {
+export function SampleEdit({ sampleId, status, manufactureDate, notes }: SampleEditProps) {
   const router = useRouter()
-  const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({
     status,
     manufactureDate: manufactureDate ?? '',
@@ -35,14 +34,16 @@ export function SampleEdit({ sampleId, status, manufactureDate, notes, isAdmin }
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  if (!isAdmin) return null
+  const [saved, setSaved] = useState(false)
 
   async function handleSave() {
     setLoading(true)
     setError(null)
+    setSaved(false)
+
     const supabase = createClient()
-    const { error: err } = await supabase
+
+    const { error: updateErr } = await supabase
       .from('samples')
       .update({
         status: form.status,
@@ -50,71 +51,89 @@ export function SampleEdit({ sampleId, status, manufactureDate, notes, isAdmin }
         notes: form.notes || null,
       })
       .eq('id', sampleId)
+
+    if (updateErr) {
+      setLoading(false)
+      setError(updateErr.message)
+      return
+    }
+
+    // Insert history record if status changed
+    if (form.status !== status) {
+      const { data: { user } } = await supabase.auth.getUser()
+      await supabase.from('sample_status_history').insert({
+        sample_id: sampleId,
+        status: form.status,
+        changed_by_email: user?.email ?? null,
+      })
+    }
+
     setLoading(false)
-    if (err) { setError(err.message); return }
-    setEditing(false)
+    setSaved(true)
     router.refresh()
-  }
 
-  function handleCancel() {
-    setEditing(false)
-    setForm({ status, manufactureDate: manufactureDate ?? '', notes: notes ?? '' })
-    setError(null)
-  }
-
-  if (!editing) {
-    return (
-      <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-        <Edit className="w-3.5 h-3.5 mr-1.5" />Edit
-      </Button>
-    )
+    setTimeout(() => setSaved(false), 3000)
   }
 
   return (
-    <div className="border border-[var(--border)] rounded-lg p-4 space-y-3 mt-3">
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-[var(--muted-foreground)]">Status</label>
-        <select
-          className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm"
-          value={form.status}
-          onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-medium">Update Sample</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div>
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">Status</label>
+          <select
+            className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+            value={form.status}
+            onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
+          >
+            {Object.entries(STATUS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">Manufacture Date</label>
+          <input
+            type="date"
+            className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+            value={form.manufactureDate}
+            onChange={e => setForm(f => ({ ...f, manufactureDate: e.target.value }))}
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">Notes</label>
+          <textarea
+            className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background resize-none"
+            rows={3}
+            value={form.notes}
+            onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+            placeholder="Add notes..."
+          />
+        </div>
+
+        {error && (
+          <p className="text-xs text-destructive">{error}</p>
+        )}
+
+        {saved && (
+          <p className="text-xs text-green-600 flex items-center gap-1">
+            <Check className="w-3 h-3" /> Saved successfully
+          </p>
+        )}
+
+        <Button
+          size="sm"
+          className="w-full"
+          onClick={handleSave}
+          disabled={loading}
         >
-          {Object.entries(STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-[var(--muted-foreground)]">Manufacture Date</label>
-        <input
-          type="date"
-          className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm"
-          value={form.manufactureDate}
-          onChange={e => setForm(f => ({ ...f, manufactureDate: e.target.value }))}
-        />
-      </div>
-
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-[var(--muted-foreground)]">Notes</label>
-        <textarea
-          className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm min-h-[80px] resize-y"
-          value={form.notes}
-          onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-          placeholder="Add notes..."
-        />
-      </div>
-
-      {error && <p className="text-xs text-red-500">{error}</p>}
-
-      <div className="flex gap-2">
-        <Button size="sm" onClick={handleSave} disabled={loading}>
-          <Check className="w-3.5 h-3.5 mr-1.5" />{loading ? 'Saving...' : 'Save'}
+          {loading ? 'Saving...' : 'Save Changes'}
         </Button>
-        <Button size="sm" variant="outline" onClick={handleCancel}>
-          <X className="w-3.5 h-3.5 mr-1.5" />Cancel
-        </Button>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   )
 }
