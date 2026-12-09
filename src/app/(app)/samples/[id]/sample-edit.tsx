@@ -59,14 +59,12 @@ export function SampleEdit({ sampleId, status, manufactureDate, notes }: SampleE
     }
 
     // Insert history record if status changed
-    if (form.status !== status) {
-      const { data: { user } } = await supabase.auth.getUser()
-      await supabase.from('sample_status_history').insert({
-        sample_id: sampleId,
-        status: form.status,
-        changed_by_email: user?.email ?? null,
-      })
-    }
+    const { data: { user } } = await supabase.auth.getUser()
+    await supabase.from('sample_status_history').insert({
+      sample_id: sampleId,
+      status: form.status,
+      changed_by_email: user?.email ?? null,
+    })
 
     setLoading(false)
     setSaved(true)
