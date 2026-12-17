@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ArrowLeft, Pencil, ShoppingCart } from 'lucide-react'
-import { orderStatusClass, ORDER_STATUS_LABELS, formatDate, formatRelative, formatQuantity, formatCurrency } from '@/lib/utils'
+import { orderStatusClass, ORDER_STATUS_LABELS, formatDate, formatDateTime, formatRelative, formatQuantity, formatCurrency } from '@/lib/utils'
 import { OrderActions } from './order-actions'
 export const dynamic = 'force-dynamic'
 
@@ -48,7 +48,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   const { data: activity } = await supabase
     .from('activity_log')
-    .select('id, description, created_at, performer:profiles!performed_by(full_name)')
+    .select('id, action, description, metadata, created_at, performer:profiles!performed_by(full_name)')
     .eq('entity_id', id)
     .order('created_at', { ascending: false })
 
@@ -194,19 +194,27 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           {/* Status History */}
           {(activity ?? []).length > 0 && (
             <Card>
-              <CardHeader><CardTitle>Status History</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Order History</CardTitle></CardHeader>
               <CardContent>
                 <div>
-                  {(activity ?? []).map((event: { id: string; description: string; created_at: string; performer: { full_name: string } | null }, idx: number, arr: unknown[]) => (
+                  {(activity ?? []).map((event: { id: string; action: string | null; description: string; metadata: { status?: string; notes?: string | null } | null; created_at: string; performer: { full_name: string } | null }, idx: number, arr: unknown[]) => (
                     <div key={event.id} className="flex gap-3">
                       <div className="flex flex-col items-center">
                         <div className="w-2 h-2 rounded-full bg-[var(--primary)] mt-1.5 shrink-0" />
                         {idx < arr.length - 1 && <div className="w-0.5 flex-1 bg-[var(--border)] mt-1" />}
                       </div>
                       <div className="pb-4">
-                        <p className="text-sm">{event.description}</p>
-                        <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                          {(event.performer as { full_name: string } | null)?.full_name ?? 'System'} · {formatRelative(event.created_at)}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {event.metadata?.status && (
+                            <Badge className={orderStatusClass(event.metadata.status as never)}>{ORDER_STATUS_LABELS[event.metadata.status as never] ?? event.metadata.status}</Badge>
+                          )}
+                          <p className="text-sm">{event.action === 'progress_update' ? 'Progress update' : event.description}</p>
+                        </div>
+                        {event.metadata?.notes && (
+                          <p className="text-sm text-[var(--foreground)] mt-1 whitespace-pre-wrap bg-[var(--secondary)] rounded-md px-2.5 py-1.5">{event.metadata.notes}</p>
+                        )}
+                        <p className="text-xs text-[var(--muted-foreground)] mt-1">
+                          {(event.performer as { full_name: string } | null)?.full_name ?? 'System'} · {formatDateTime(event.created_at)} ({formatRelative(event.created_at)})
                         </p>
                       </div>
                     </div>
