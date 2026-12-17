@@ -152,7 +152,7 @@ export default function NewShipmentPage() {
         supabase
           .from('purchase_orders')
           .select('id, code, status, supplier:suppliers(name)')
-          .not('status', 'in', '(completed,cancelled,closed,fully_received)')
+          .not('status', 'in', '(received,closed)')
           .order('created_at', { ascending: false }),
         supabase
           .from('samples')
@@ -212,6 +212,7 @@ export default function NewShipmentPage() {
       eu_carrier: euCarrier || null,
       eu_tracking_number: euTN || null,
       eu_tracking_url: euTU || null,
+      created_by: user?.id ?? null,
     }).select('id, code').single()
 
     if (err || !data) {
