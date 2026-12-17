@@ -27,7 +27,7 @@ export default function EditComponentPage() {
   const [userId, setUserId] = useState<string>('')
   const [form, setForm] = useState({
     name: '', description: '', unit: 'pcs', supplier_id: '',
-    manufacturer_part_number: '', low_stock_threshold: '', notes: '', is_active: true,
+    manufacturer_part_number: '', low_stock_threshold: '', notes: '', teams_link: '', is_active: true,
     component_type: 'raw_material',
   })
   const [adjQty, setAdjQty] = useState('')
@@ -56,7 +56,7 @@ export default function EditComponentPage() {
           supplier_id: c.supplier_id ?? '',
           manufacturer_part_number: c.manufacturer_part_number ?? '',
           low_stock_threshold: c.low_stock_threshold?.toString() ?? '',
-          notes: c.notes ?? '',
+          notes: c.notes ?? '', teams_link: c.teams_link ?? '',
           is_active: c.is_active ?? true,
           component_type: (c.component_type === 'device' ? 'equipment' : c.component_type) ?? 'raw_material',
         })
@@ -85,7 +85,7 @@ export default function EditComponentPage() {
       supplier_id: form.supplier_id || null,
       manufacturer_part_number: form.manufacturer_part_number || null,
       low_stock_threshold: form.low_stock_threshold ? parseFloat(form.low_stock_threshold) : null,
-      notes: form.notes || null,
+      notes: form.notes || null, teams_link: form.teams_link.trim() || null,
       is_active: form.is_active,
       component_type: form.component_type,
     }).eq('id', id)
@@ -199,7 +199,7 @@ export default function EditComponentPage() {
               hint="Alert when inventory falls below this quantity."
             />
             <div>
-              <label className="block text-sm font-medium mb-1.5">Notes</label>
+              <Input label="Design Files Link" type="url" placeholder="https://aaudk.sharepoint.com/..." value={form.teams_link} onChange={e => set('teams_link', e.target.value)} hint="SharePoint / Teams folder with drawings and STEP files." /></div><div><label className="block text-sm font-medium mb-1.5">Notes</label>
               <textarea
                 className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm min-h-[60px] resize-y focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent"
                 value={form.notes}
