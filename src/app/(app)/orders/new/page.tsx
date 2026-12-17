@@ -129,6 +129,7 @@ export default function NewOrderPage() {
     setLoading(true)
     const supabase = createClient()
 
+    const { data: { user: me } } = await supabase.auth.getUser()
     const { data: order, error: orderErr } = await supabase
       .from('purchase_orders')
       .insert({
@@ -136,6 +137,7 @@ export default function NewOrderPage() {
         supplier_ref: orderNotes || null,
         expected_delivery: expectedDelivery || null,
         status: 'draft',
+        created_by: me?.id ?? null,
       })
       .select('id')
       .single()
