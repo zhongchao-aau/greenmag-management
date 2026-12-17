@@ -75,6 +75,7 @@ export default function NewComponentPage() {
       notes: form.notes || null,
       component_type: form.component_type,
       is_active: true,
+      created_by: userId || null,
     }).select('id').single()
     if (insertError) { setError(insertError.message); setLoading(false); return }
 
