@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ArrowLeft, Edit, Package, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Edit, Package, AlertTriangle, ExternalLink } from 'lucide-react'
 import { formatDate, formatRelative, formatQuantity } from '@/lib/utils'
 import { LOCATION_LABELS } from '@/lib/locations'
 export const dynamic = 'force-dynamic'
@@ -98,7 +98,7 @@ export default async function ComponentDetailPage({ params, searchParams }: { pa
                   </Link>
                 </div>
               )}
-              {component.notes && (
+              {(component as any).teams_link && (<div><p className="text-xs text-[var(--muted-foreground)] mb-0.5">Design Files</p><a href={(component as any).teams_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] hover:underline">Open in SharePoint<ExternalLink className="w-3.5 h-3.5" /></a></div>)}{component.notes && (
                 <div className="pt-3 border-t border-[var(--border)]">
                   <p className="text-xs text-[var(--muted-foreground)] mb-1">Notes</p>
                   <p className="text-sm">{component.notes}</p>
