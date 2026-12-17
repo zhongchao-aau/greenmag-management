@@ -11,12 +11,14 @@ const FILTER_TABS = [
   { value: '', label: 'All Items' },
   { value: 'low', label: '⚠️ Low Stock' },
   { value: 'zero', label: '🔴 Out of Stock' },
+  { value: 'incoming', label: '🚚 Incoming' },
 ]
 
-// Orders that are active (placed but not yet fully received)
-const ACTIVE_ORDER_STATUSES = ['approved', 'ordered', 'confirmed', 'partially_shipped', 'shipped', 'partially_received']
-// Shipments that are in transit (not yet delivered)
-const ACTIVE_SHIPMENT_STATUSES = ['dispatched', 'in_transit', 'customs', 'out_for_delivery']
+// Orders that count as incoming: confirmed by the supplier but not yet received.
+// 'sent' (PO / RFQ sent, not confirmed) is deliberately excluded.
+const ACTIVE_ORDER_STATUSES = ['approved', 'ordered', 'confirmed', 'partially_shipped', 'shipped']
+// Shipments that are on the way (dispatched but not yet received into stock)
+const ACTIVE_SHIPMENT_STATUSES = ['china_dispatched', 'cn_transit', 'on_hold', 'eu_transit', 'delivered']
 // Build requests that are active (components reserved)
 const ACTIVE_BUILD_STATUSES = ['submitted', 'under_review', 'approved']
 
@@ -47,10 +49,19 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     .from('inventory_balances')
     .select('component_id, quantity')
 
-  // Load order items for on-order quantities
+  // Load order items for on-order / in-transit quantities
   const { data: orderItems } = await supabase
     .from('order_items')
-    .select('component_id, quantity_ordered, quantity_received, order:purchase_orders(status)')
+    .select('component_id, quantity, order_id, order:purchase_orders(status)')
+
+  // Shipments linked to orders (via shipment_orders and the legacy shipments.order_id)
+  const { data: shipmentOrders } = await supabase
+    .from('shipment_orders')
+    .select('order_id, shipment:shipments(status)')
+  const { data: orderShipments } = await supabase
+    .from('shipments')
+    .select('order_id, status')
+    .not('order_id', 'is', null)
 
   // Load shipment items for in-transit quantities
   const { data: shipmentItems } = await supabase
@@ -68,16 +79,31 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     if (b.component_id) balanceMap[b.component_id] = b.quantity ?? 0
   }
 
+  // Orders that have at least one shipment on the way
+  const ordersInTransit = new Set<string>()
+  for (const so of (shipmentOrders ?? []) as { order_id: string; shipment: { status: string } | { status: string }[] | null }[]) {
+    const sh = Array.isArray(so.shipment) ? so.shipment[0] : so.shipment
+    if (so.order_id && sh && ACTIVE_SHIPMENT_STATUSES.includes(sh.status)) ordersInTransit.add(so.order_id)
+  }
+  for (const sh of (orderShipments ?? []) as { order_id: string | null; status: string }[]) {
+    if (sh.order_id && ACTIVE_SHIPMENT_STATUSES.includes(sh.status)) ordersInTransit.add(sh.order_id)
+  }
+
   const onOrderMap: Record<string, number> = {}
-  for (const item of orderItems ?? []) {
-    const orderStatus = (item.order as { status: string } | null)?.status ?? ''
-    if (item.component_id && ACTIVE_ORDER_STATUSES.includes(orderStatus)) {
-      const outstanding = Math.max(0, (item.quantity_ordered ?? 0) - (item.quantity_received ?? 0))
-      onOrderMap[item.component_id] = (onOrderMap[item.component_id] ?? 0) + outstanding
+  const inTransitMap: Record<string, number> = {}
+  for (const item of (orderItems ?? []) as { component_id: string | null; quantity: number | null; order_id: string; order: { status: string } | { status: string }[] | null }[]) {
+    const ord = Array.isArray(item.order) ? item.order[0] : item.order
+    const orderStatus = ord?.status ?? ''
+    if (!item.component_id || !ACTIVE_ORDER_STATUSES.includes(orderStatus)) continue
+    const qty = Number(item.quantity ?? 0)
+    if (ordersInTransit.has(item.order_id) || orderStatus === 'shipped') {
+      inTransitMap[item.component_id] = (inTransitMap[item.component_id] ?? 0) + qty
+    } else {
+      onOrderMap[item.component_id] = (onOrderMap[item.component_id] ?? 0) + qty
     }
   }
 
-  const inTransitMap: Record<string, number> = {}
+  // Material transfers between sites (shipment_items)
   for (const item of shipmentItems ?? []) {
     const shipStatus = (item.shipment as { status: string } | null)?.status ?? ''
     if (item.component_id && ACTIVE_SHIPMENT_STATUSES.includes(shipStatus)) {
@@ -95,12 +121,12 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
 
   const activeFilter = filterParam ?? ''
 
-  // Build enriched inventory list — only components that have inventory_balances records
+  // Build enriched inventory list — components that are in stock, on order or in transit
   const enriched = (components ?? [])
     .filter((c: { id: string; code: string; name: string; unit: string;
       low_stock_threshold: number | null; component_type: string | null;
       supplier: { name: string } | null
-    }) => balanceMap[c.id] !== undefined)
+    }) => balanceMap[c.id] !== undefined || (onOrderMap[c.id] ?? 0) > 0 || (inTransitMap[c.id] ?? 0) > 0)
     .map((c: {
       id: string; code: string; name: string; unit: string;
       low_stock_threshold: number | null; component_type: string | null;
@@ -110,15 +136,17 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       const onOrder = onOrderMap[c.id] ?? 0
       const inTransit = inTransitMap[c.id] ?? 0
       const reserved = reservedMap[c.id] ?? 0
-      const isZero = qty <= 0
-      const isLow = !isZero && c.low_stock_threshold != null && qty < c.low_stock_threshold
-      return { ...c, qty, onOrder, inTransit, reserved, isZero, isLow }
+      const isIncoming = qty <= 0 && (onOrder > 0 || inTransit > 0)
+      const isZero = qty <= 0 && !isIncoming
+      const isLow = qty > 0 && c.low_stock_threshold != null && qty < c.low_stock_threshold
+      return { ...c, qty, onOrder, inTransit, reserved, isZero, isLow, isIncoming }
     })
 
   // Apply filter
   const filtered = enriched.filter(c => {
     if (activeFilter === 'low') return c.qty > 0 && c.low_stock_threshold != null && c.qty < c.low_stock_threshold
-    if (activeFilter === 'zero') return c.qty <= 0
+    if (activeFilter === 'zero') return c.isZero
+    if (activeFilter === 'incoming') return c.onOrder > 0 || c.inTransit > 0
     return true
   })
 
@@ -248,7 +276,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                             {c.low_stock_threshold != null ? formatQuantity(c.low_stock_threshold) : '—'}
                           </TableCell>
                           <TableCell>
-                            {c.isZero ? (
+                            {c.isIncoming ? (
+                              <Badge className="badge-submitted text-xs">Incoming</Badge>
+                            ) : c.isZero ? (
                               <Badge className="badge-cancelled text-xs">Out of Stock</Badge>
                             ) : c.isLow ? (
                               <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400 text-xs">
