@@ -37,6 +37,7 @@ export default function NewSupplierPage() {
     setLoading(true)
     const supabase = createClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: { user: me } } = await supabase.auth.getUser()
     const { error } = await (supabase.from('suppliers') as any).insert({
       name: form.name,
       country: form.country || null,
@@ -47,6 +48,7 @@ export default function NewSupplierPage() {
       lead_time_days: form.lead_time_days ? parseInt(form.lead_time_days) : null,
       notes: form.notes || null,
       is_active: true,
+      created_by: me?.id ?? null,
     })
     if (error) { setError(error.message); setLoading(false); return }
     router.push('/suppliers')
