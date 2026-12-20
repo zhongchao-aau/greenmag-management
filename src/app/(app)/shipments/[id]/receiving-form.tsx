@@ -7,6 +7,7 @@ import { ClipboardCheck, CheckCircle, XCircle, Pencil } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { formatQuantity } from '@/lib/utils'
+import { syncOrdersFromShipment } from '@/lib/order-sync'
 
 function toLocalDate(d: Date) {
   return d.toLocaleDateString('sv-SE')
@@ -272,6 +273,8 @@ export function ReceivingForm({ shipmentId, shipmentItems, receipt, isAdmin }: P
     // F2: Auto-advance shipment to 'received' status after first receipt
     if (!receipt) {
       await supabase.from('shipments').update({ status: 'received' }).eq('id', shipmentId)
+      const { data: { user: me } } = await supabase.auth.getUser()
+      await syncOrdersFromShipment(supabase, shipmentId, me?.id ?? null)
     }
 
     setEditing(false)
