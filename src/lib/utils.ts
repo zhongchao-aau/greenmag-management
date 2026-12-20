@@ -1,20 +1,37 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { format, formatDistanceToNow } from 'date-fns'
+import { formatDistanceToNow } from 'date-fns'
 import type { RequestStatus, OrderStatus, ShipmentStatus, InspectionResult } from '@/types/database'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// All dates and times are shown in Danish time, whether the page is rendered on
+// the server (UTC on Vercel) or in the browser.
+const APP_TIME_ZONE = 'Europe/Copenhagen'
+const dateTimeParts = new Intl.DateTimeFormat('en-US', {
+  timeZone: APP_TIME_ZONE,
+  day: '2-digit', month: 'short', year: 'numeric',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
+function zonedParts(date: string | Date) {
+  const parts = dateTimeParts.formatToParts(new Date(date))
+  const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''
+  return { day: get('day'), month: get('month'), year: get('year'), hour: get('hour'), minute: get('minute') }
+}
+
 export function formatDate(date: string | Date | null | undefined): string {
   if (!date) return '—'
-  return format(new Date(date), 'dd MMM yyyy')
+  const p = zonedParts(date)
+  return `${p.day} ${p.month} ${p.year}`
 }
 
 export function formatDateTime(date: string | Date | null | undefined): string {
   if (!date) return '—'
-  return format(new Date(date), 'dd MMM yyyy, HH:mm')
+  const p = zonedParts(date)
+  return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`
 }
 
 export function formatRelative(date: string | Date | null | undefined): string {
