@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ArrowLeft, Pencil, ShoppingCart } from 'lucide-react'
-import { orderStatusClass, ORDER_STATUS_LABELS, formatDate, formatDateTime, formatRelative, formatQuantity, formatCurrency } from '@/lib/utils'
+import { orderStatusClass, ORDER_STATUS_LABELS, SHIPMENT_STATUS_LABELS, shipmentStatusClass, formatDate, formatDateTime, formatRelative, formatQuantity, formatCurrency } from '@/lib/utils'
 import { OrderActions } from './order-actions'
 export const dynamic = 'force-dynamic'
 
@@ -182,7 +182,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                       <span className="font-mono text-xs text-[var(--muted-foreground)]">{s.code}</span>
                       <div className="flex items-center gap-3">
                         <span className="text-xs text-[var(--muted-foreground)]">Expected {formatDate(s.expected_delivery)}</span>
-                        <Badge className="badge-draft">{s.status}</Badge>
+                        <Badge className={shipmentStatusClass(s.status as never)}>{SHIPMENT_STATUS_LABELS[s.status as never] ?? s.status}</Badge>
                       </div>
                     </Link>
                   ))}
@@ -230,7 +230,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <OrderActions orderId={id} status={order.status} />
           )}
 
-          {isAdmin && (shipments ?? []).length === 0 && ['sent', 'confirmed'].includes(order.status) && (
+          {isAdmin && (shipments ?? []).length === 0 && ['sent', 'confirmed', 'manufacturing'].includes(order.status) && (
             <Card>
               <CardContent className="pt-4">
                 <Link href={`/shipments/new?order=${id}`} className="block">
