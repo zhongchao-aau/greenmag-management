@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertTriangle, RefreshCw, X } from 'lucide-react'
+import { syncOrdersFromShipment } from '@/lib/order-sync'
 
 // Full status flow:
 // created → china_dispatched → cn_transit → customs → eu_transit → delivered → received → complete
@@ -125,6 +126,9 @@ export function ShipmentActions({ shipmentId, shipmentCode, status, isAdmin, has
       }))
       await supabase.from('activity_log').insert(activityRows)
     }
+
+    // Move linked orders forward (Shipped / Received) to match their shipments
+    await syncOrdersFromShipment(supabase, shipmentId, user?.id ?? null)
 
     router.refresh()
     setLoading(null)
