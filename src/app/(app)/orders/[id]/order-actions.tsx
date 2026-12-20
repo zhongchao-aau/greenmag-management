@@ -7,7 +7,7 @@ import { ORDER_STATUS_LABELS } from '@/lib/utils'
 
 // Full order lifecycle. Any status can be selected (like samples), and an update can
 // keep the current status and only add a note, e.g. "Supplier confirmed receipt of files".
-const STATUSES = ['draft', 'sent', 'confirmed', 'partially_shipped', 'shipped', 'partially_received', 'received', 'closed']
+const STATUSES = ['draft', 'sent', 'confirmed', 'manufacturing', 'partially_shipped', 'shipped', 'partially_received', 'received', 'closed']
 
 function statusLabel(s: string): string {
   return ORDER_STATUS_LABELS[s as keyof typeof ORDER_STATUS_LABELS] ?? s
