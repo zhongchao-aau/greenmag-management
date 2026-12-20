@@ -14,6 +14,8 @@ const STATUS_TABS = [
   { value: 'draft', label: 'Draft' },
   { value: 'sent', label: 'Sent' },
   { value: 'confirmed', label: 'Confirmed' },
+  { value: 'manufacturing', label: 'Manufacturing' },
+  { value: 'shipped', label: 'Shipped' },
   { value: 'received', label: 'Received' },
   { value: 'closed', label: 'Closed' },
 ]
