@@ -16,7 +16,7 @@ const FILTER_TABS = [
 
 // Orders that count as incoming: confirmed by the supplier but not yet received.
 // 'sent' (PO / RFQ sent, not confirmed) is deliberately excluded.
-const ACTIVE_ORDER_STATUSES = ['approved', 'ordered', 'confirmed', 'partially_shipped', 'shipped']
+const ACTIVE_ORDER_STATUSES = ['approved', 'ordered', 'confirmed', 'manufacturing', 'partially_shipped', 'shipped']
 // Shipments that are on the way (dispatched but not yet received into stock)
 const ACTIVE_SHIPMENT_STATUSES = ['china_dispatched', 'cn_transit', 'on_hold', 'eu_transit', 'delivered']
 // Build requests that are active (components reserved)
