@@ -246,16 +246,14 @@ export default async function DashboardPage() {
                     <Link
                       key={req.id}
                       href={`/requests/${req.id}`}
-                      className="flex items-center justify-between p-2.5 rounded-md hover:bg-[var(--secondary)] transition-colors"
+                      className="flex items-center justify-between gap-3 p-2.5 rounded-md hover:bg-[var(--secondary)] transition-colors"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs text-[var(--muted-foreground)] w-20 shrink-0">{req.code}</span>
-                        <div>
-                          <p className="text-sm font-medium">{req.purpose ?? 'No description'}</p>
-                          <p className="text-xs text-[var(--muted-foreground)]">by {(req.requester as { full_name: string } | null)?.full_name} · {formatRelative(req.created_at)}</p>
-                        </div>
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-[var(--muted-foreground)]">{req.code}</p>
+                        <p className="text-sm font-medium">{req.purpose ?? 'No description'}</p>
+                        <p className="text-xs text-[var(--muted-foreground)]">by {(req.requester as { full_name: string } | null)?.full_name} · {formatRelative(req.created_at)}</p>
                       </div>
-                      <Badge className={requestStatusClass(req.status as never)}>{REQUEST_STATUS_LABELS[req.status as never]}</Badge>
+                      <Badge className={`${requestStatusClass(req.status as never)} shrink-0`}>{REQUEST_STATUS_LABELS[req.status as never]}</Badge>
                     </Link>
                   ))}
                 </div>
@@ -290,16 +288,14 @@ export default async function DashboardPage() {
                     <Link
                       key={req.id}
                       href={`/requests/${req.id}`}
-                      className="flex items-center justify-between p-2.5 rounded-md hover:bg-[var(--secondary)] transition-colors"
+                      className="flex items-center justify-between gap-3 p-2.5 rounded-md hover:bg-[var(--secondary)] transition-colors"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs text-[var(--muted-foreground)] w-20 shrink-0">{req.code}</span>
-                        <div>
-                          <p className="text-sm">{req.purpose ?? 'No description'}</p>
-                          <p className="text-xs text-[var(--muted-foreground)]">Updated {formatRelative(req.updated_at)}</p>
-                        </div>
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-[var(--muted-foreground)]">{req.code}</p>
+                        <p className="text-sm">{req.purpose ?? 'No description'}</p>
+                        <p className="text-xs text-[var(--muted-foreground)]">Updated {formatRelative(req.updated_at)}</p>
                       </div>
-                      <Badge className={requestStatusClass(req.status as never)}>{REQUEST_STATUS_LABELS[req.status as never]}</Badge>
+                      <Badge className={`${requestStatusClass(req.status as never)} shrink-0`}>{REQUEST_STATUS_LABELS[req.status as never]}</Badge>
                     </Link>
                   ))}
                 </div>
@@ -327,19 +323,17 @@ export default async function DashboardPage() {
                     <Link
                       key={s.id}
                       href={`/shipments/${s.id}`}
-                      className="flex items-center justify-between p-2.5 rounded-md hover:bg-[var(--secondary)] transition-colors"
+                      className="flex items-center justify-between gap-3 p-2.5 rounded-md hover:bg-[var(--secondary)] transition-colors"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs text-[var(--muted-foreground)] w-20 shrink-0">{s.code}</span>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            {s.has_exception && <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />}
-                            <p className="text-sm">{s.description ?? s.code}</p>
-                          </div>
-                          <p className="text-xs text-[var(--muted-foreground)]">Expected {formatDate(s.expected_delivery)}</p>
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-[var(--muted-foreground)]">{s.code}</p>
+                        <div className="flex items-center gap-1.5">
+                          {s.has_exception && <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />}
+                          <p className="text-sm">{s.description ?? s.code}</p>
                         </div>
+                        <p className="text-xs text-[var(--muted-foreground)]">Expected {formatDate(s.expected_delivery)}</p>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <Badge className={shipmentStatusClass(s.status as never)}>{SHIPMENT_STATUS_LABELS[s.status as never] ?? s.status}</Badge>
                         {s.has_exception && <span className="text-xs text-amber-600 font-medium">!</span>}
                       </div>
