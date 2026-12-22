@@ -274,6 +274,13 @@ export function ReceivingForm({ shipmentId, shipmentItems, receipt, isAdmin }: P
     if (!receipt) {
       await supabase.from('shipments').update({ status: 'received' }).eq('id', shipmentId)
       const { data: { user: me } } = await supabase.auth.getUser()
+      await supabase.from('shipment_events').insert({
+        shipment_id: shipmentId,
+        tracking_leg: 'eu',
+        event_date: new Date().toISOString(),
+        status_code: 'received',
+        description: 'Status set to: Received (goods received and inspected)',
+      })
       await syncOrdersFromShipment(supabase, shipmentId, me?.id ?? null)
     }
 
