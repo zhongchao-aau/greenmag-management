@@ -141,7 +141,7 @@ export function EditOrderItems({ orderId, isAdmin }: { orderId: string; isAdmin:
                       <p className="text-xs font-mono text-[var(--muted-foreground)]">{item.component?.code}</p>
                     </td>
                     <td className="py-2 pr-4 text-right whitespace-nowrap">
-                      {formatQuantity(item.quantity)}&nbsp;{item.unit}
+                      {formatQuantity(item.quantity, item.unit)}
                     </td>
                     {isAdmin && (
                       <td className="py-2 text-right whitespace-nowrap">
