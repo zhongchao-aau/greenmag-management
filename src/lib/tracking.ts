@@ -192,6 +192,23 @@ async function trackFedEx(trackingNumber: string): Promise<TrackingResult> {
 
 // âââ DHL public ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 
+// DHL sends event times as local time of the event place without a UTC offset
+// (e.g. "2026-12-21T12:18:00"). Read those as Central European time (Germany / Denmark).
+function dhlLocalToIso(ts: string | undefined): string {
+  if (!ts) return ''
+  if (/(Z|[+-]\d{2}:?\d{2})$/i.test(ts)) return new Date(ts).toISOString()
+  const asUtc = new Date(ts + 'Z')
+  if (isNaN(asUtc.getTime())) return ts
+  const p = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Berlin', hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(asUtc)
+  const g = (t: string) => Number(p.find(x => x.type === t)?.value)
+  const berlinWall = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second'))
+  const offset = berlinWall - asUtc.getTime()
+  return new Date(asUtc.getTime() - offset).toISOString()
+}
+
 async function trackDHL(trackingNumber: string): Promise<TrackingResult> {
   // DHL Shipment Tracking - Unified API. Works for DHL Express and DHL Parcel (e.g. CP...DE numbers).
   // Requires a free key from developer.dhl.com, stored in Vercel as DHL_API_KEY.
@@ -210,7 +227,7 @@ async function trackDHL(trackingNumber: string): Promise<TrackingResult> {
 
   type DhlEvent = { timestamp?: string; location?: { address?: { addressLocality?: string } }; description?: string; status?: string; statusCode?: string }
   const events: TrackingEvent[] = (shp.events || []).map((e: DhlEvent) => ({
-    date: e.timestamp || '',
+    date: dhlLocalToIso(e.timestamp),
     location: e.location?.address?.addressLocality || '',
     description: e.description || e.status || '',
   }))
@@ -226,7 +243,7 @@ async function trackDHL(trackingNumber: string): Promise<TrackingResult> {
     status: normStatus,
     statusDetail: shp.status?.description || shp.status?.status || code,
     location: shp.status?.location?.address?.addressLocality || '',
-    estimatedDelivery: shp.estimatedTimeOfDelivery,
+    estimatedDelivery: shp.estimatedTimeOfDelivery ? dhlLocalToIso(shp.estimatedTimeOfDelivery) : undefined,
     events,
     updatedAt: new Date().toISOString(),
     isException: normStatus === 'exception',
