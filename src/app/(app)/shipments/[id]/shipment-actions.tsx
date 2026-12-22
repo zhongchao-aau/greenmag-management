@@ -111,6 +111,19 @@ export function ShipmentActions({ shipmentId, shipmentCode, status, isAdmin, has
 
     // Log to linked orders' activity history
     const { data: { user } } = await supabase.auth.getUser()
+
+    // Keep the step in the shipment's own tracking list, so earlier legs stay visible
+    const { data: me } = user ? await supabase.from('profiles').select('full_name').eq('id', user.id).single() : { data: null }
+    const leg = ['china_dispatched', 'cn_transit', 'dispatched'].includes(next) ? 'china' : 'eu'
+    const who = (me as { full_name?: string } | null)?.full_name
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase.from('shipment_events') as any).insert({
+      shipment_id: shipmentId,
+      tracking_leg: leg,
+      event_date: new Date().toISOString(),
+      status_code: next,
+      description: `Status set to: ${SHIPMENT_STATUS_LABELS[next] ?? next}${who ? ` (recorded by ${who})` : ''}`,
+    })
     const { data: linkedOrders } = await supabase
       .from('shipment_orders')
       .select('order_id')
