@@ -17,6 +17,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { fetchTracking } from '@/lib/tracking'
+import { syncOrdersFromShipment } from '@/lib/order-sync'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30  // Vercel function timeout
@@ -115,6 +116,9 @@ export async function POST(req: NextRequest) {
           { ignoreDuplicates: true, onConflict: 'shipment_id,event_date,description' }
         )
       }
+
+      // Delivered shipments move their linked orders forward as well
+      if (update.status) await syncOrdersFromShipment(supabase, shp.id, null)
 
       results.push({ id: shp.id, code: shp.code, updated: true, status: (update.status as string) ?? shp.status })
     } catch (err) {
