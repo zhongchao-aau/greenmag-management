@@ -193,33 +193,38 @@ async function trackFedEx(trackingNumber: string): Promise<TrackingResult> {
 // âââ DHL public ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 
 async function trackDHL(trackingNumber: string): Promise<TrackingResult> {
-  const url = `https://api-eu.dhl.com/track/shipments?trackingNumber=${encodeURIComponent(trackingNumber)}&service=express`
+  // DHL Shipment Tracking - Unified API. Works for DHL Express and DHL Parcel (e.g. CP...DE numbers).
+  // Requires a free key from developer.dhl.com, stored in Vercel as DHL_API_KEY.
+  const apiKey = process.env.DHL_API_KEY
+  if (!apiKey) throw new Error('DHL_API_KEY is not set in the Vercel environment')
+  const url = `https://api-eu.dhl.com/track/shipments?trackingNumber=${encodeURIComponent(trackingNumber)}&language=en`
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0' },
+    headers: { 'DHL-API-Key': apiKey, Accept: 'application/json' },
     next: { revalidate: 0 },
   })
-  if (!res.ok) {
-    const url2 = `https://api-eu.dhl.com/track/shipments?trackingNumber=${encodeURIComponent(trackingNumber)}`
-    const res2 = await fetch(url2, { headers: { 'User-Agent': 'Mozilla/5.0' }, next: { revalidate: 0 } })
-    if (!res2.ok) throw new Error(`DHL API ${res2.status}`)
-  }
+  if (res.status === 404) throw new Error('DHL has no data for this tracking number yet')
+  if (!res.ok) throw new Error(`DHL API ${res.status}`)
   const json = await res.json()
   const shp = json?.shipments?.[0]
   if (!shp) throw new Error('No DHL data')
 
-  const events: TrackingEvent[] = (shp.events || []).map((e: {timestamp?: string, location?: {address?: {addressLocality?: string}}, description?: string}) => ({
+  type DhlEvent = { timestamp?: string; location?: { address?: { addressLocality?: string } }; description?: string; status?: string; statusCode?: string }
+  const events: TrackingEvent[] = (shp.events || []).map((e: DhlEvent) => ({
     date: e.timestamp || '',
     location: e.location?.address?.addressLocality || '',
-    description: e.description || '',
+    description: e.description || e.status || '',
   }))
 
-  const rawStatus = shp.status?.statusCode || shp.status?.description || 'transit'
-  const normStatus = normaliseStatus(rawStatus)
+  // statusCode is one of: pre-transit, transit, delivered, failure, unknown
+  const code: string = shp.status?.statusCode || ''
+  const normStatus = code === 'delivered' ? 'delivered'
+    : code === 'failure' ? 'exception'
+    : normaliseStatus(shp.status?.description || shp.status?.status || 'transit')
   return {
     carrier: 'dhl',
     trackingNumber,
     status: normStatus,
-    statusDetail: shp.status?.description || rawStatus,
+    statusDetail: shp.status?.description || shp.status?.status || code,
     location: shp.status?.location?.address?.addressLocality || '',
     estimatedDelivery: shp.estimatedTimeOfDelivery,
     events,
