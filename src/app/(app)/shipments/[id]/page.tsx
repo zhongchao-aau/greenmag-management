@@ -313,7 +313,7 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
                         ) : '—'}
                       </div>
                       <span className="text-sm font-medium text-[var(--muted-foreground)]">
-                        {formatQuantity(item.quantity_shipped)} {item.component?.unit}
+                        {formatQuantity(item.quantity_shipped, item.component?.unit ?? 'pcs')}
                       </span>
                     </div>
                   ))}
