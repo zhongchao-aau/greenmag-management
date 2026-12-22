@@ -255,25 +255,25 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                           </TableCell>
                           <TableCell className="text-sm">{c.unit}</TableCell>
                           <TableCell className={`text-right text-sm font-medium ${c.isZero ? 'text-red-600' : c.isLow ? 'text-amber-600' : ''}`}>
-                            {formatQuantity(c.qty)}
+                            {formatQuantity(c.qty, c.unit)}
                           </TableCell>
                           <TableCell className="text-right text-sm">
                             {c.onOrder > 0
-                              ? <span className="text-blue-600 dark:text-blue-400 font-medium">+{formatQuantity(c.onOrder)}</span>
+                              ? <span className="text-blue-600 dark:text-blue-400 font-medium">+{formatQuantity(c.onOrder, c.unit)}</span>
                               : <span className="text-[var(--muted-foreground)]">—</span>}
                           </TableCell>
                           <TableCell className="text-right text-sm">
                             {c.inTransit > 0
-                              ? <span className="text-indigo-600 dark:text-indigo-400 font-medium">+{formatQuantity(c.inTransit)}</span>
+                              ? <span className="text-indigo-600 dark:text-indigo-400 font-medium">+{formatQuantity(c.inTransit, c.unit)}</span>
                               : <span className="text-[var(--muted-foreground)]">—</span>}
                           </TableCell>
                           <TableCell className="text-right text-sm">
                             {c.reserved > 0
-                              ? <span className="text-orange-600 dark:text-orange-400 font-medium">{formatQuantity(c.reserved)}</span>
+                              ? <span className="text-orange-600 dark:text-orange-400 font-medium">{formatQuantity(c.reserved, c.unit)}</span>
                               : <span className="text-[var(--muted-foreground)]">—</span>}
                           </TableCell>
                           <TableCell className="text-right text-sm text-[var(--muted-foreground)]">
-                            {c.low_stock_threshold != null ? formatQuantity(c.low_stock_threshold) : '—'}
+                            {c.low_stock_threshold != null ? formatQuantity(c.low_stock_threshold, c.unit) : '—'}
                           </TableCell>
                           <TableCell>
                             {c.isIncoming ? (
