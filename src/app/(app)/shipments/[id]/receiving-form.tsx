@@ -280,6 +280,7 @@ export function ReceivingForm({ shipmentId, shipmentItems, receipt, isAdmin }: P
         event_date: new Date().toISOString(),
         status_code: 'received',
         description: 'Status set to: Received (goods received and inspected)',
+        recorded_by: me?.id ?? null,
       })
       await syncOrdersFromShipment(supabase, shipmentId, me?.id ?? null)
     }
