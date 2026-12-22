@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, ExternalLink, Truck, Package, ArrowRight, FlaskConical } from 'lucide-react'
-import { shipmentStatusClass, SHIPMENT_STATUS_LABELS, formatDate, formatQuantity } from '@/lib/utils'
+import { shipmentStatusClass, SHIPMENT_STATUS_LABELS, formatDate, formatDateTime, formatQuantity } from '@/lib/utils'
 import { ShipmentActions } from './shipment-actions'
 import { ReceivingForm } from './receiving-form'
 export const dynamic = 'force-dynamic'
@@ -77,7 +77,7 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
       .select('id, quantity_shipped, component:components(id, code, name, unit)')
       .eq('shipment_id', id),
     supabase.from('shipment_events')
-      .select('id, event_date, location, description, tracking_leg, created_at')
+      .select('id, event_date, location, description, tracking_leg, created_at, recorder:profiles!recorded_by(full_name)')
       .eq('shipment_id', id)
       .order('event_date', { ascending: false }),
     supabase.from('shipment_orders')
@@ -364,7 +364,7 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
               <CardHeader><CardTitle>Tracking Events</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {(events ?? []).map((e: { id: string; event_date: string; location: string | null; description: string; tracking_leg: string }) => (
+                  {(events ?? []).map((e: { id: string; event_date: string; location: string | null; description: string; tracking_leg: string; recorder: { full_name: string } | { full_name: string }[] | null }) => (
                     <div key={e.id} className="flex gap-3">
                       <div className="flex flex-col items-center">
                         <div className="w-2 h-2 rounded-full bg-[var(--primary)] mt-1.5 shrink-0" />
@@ -378,7 +378,8 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
                           </Badge>
                         </div>
                         <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                          {e.location && `${e.location} · `}{formatDate(e.event_date)}
+                          {(Array.isArray(e.recorder) ? e.recorder[0]?.full_name : e.recorder?.full_name) ?? `${(e.tracking_leg === 'china' ? shipment.china_carrier : shipment.eu_carrier) || 'Carrier'} (automatic)`}
+                          {' · '}{e.location && `${e.location} · `}{formatDateTime(e.event_date)}
                         </p>
                       </div>
                     </div>
