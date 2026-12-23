@@ -209,12 +209,14 @@ function dhlLocalToIso(ts: string | undefined): string {
   return new Date(asUtc.getTime() - offset).toISOString()
 }
 
-async function trackDHL(trackingNumber: string): Promise<TrackingResult> {
+async function trackDHL(trackingNumber: string, recipientPostalCode?: string): Promise<TrackingResult> {
   // DHL Shipment Tracking - Unified API. Works for DHL Express and DHL Parcel (e.g. CP...DE numbers).
   // Requires a free key from developer.dhl.com, stored in Vercel as DHL_API_KEY.
   const apiKey = process.env.DHL_API_KEY
   if (!apiKey) throw new Error('DHL_API_KEY is not set in the Vercel environment')
-  const url = `https://api-eu.dhl.com/track/shipments?trackingNumber=${encodeURIComponent(trackingNumber)}&language=en`
+  // With the recipient's postal code DHL reveals more detail (e.g. the city of each scan)
+  const postal = recipientPostalCode?.trim()
+  const url = `https://api-eu.dhl.com/track/shipments?trackingNumber=${encodeURIComponent(trackingNumber)}&language=en${postal ? `&recipientPostalCode=${encodeURIComponent(postal)}` : ''}`
   const res = await fetch(url, {
     headers: { 'DHL-API-Key': apiKey, Accept: 'application/json' },
     next: { revalidate: 0 },
@@ -259,7 +261,8 @@ async function trackDHL(trackingNumber: string): Promise<TrackingResult> {
  */
 export async function fetchTracking(
   trackingNumber: string,
-  carrierHint?: string
+  carrierHint?: string,
+  recipientPostalCode?: string
 ): Promise<TrackingResult> {
   const tn = trackingNumber.trim()
   const carrier = (carrierHint?.toLowerCase() as CarrierSlug) || detectCarrier(tn)
@@ -273,7 +276,7 @@ export async function fetchTracking(
   switch (carrier) {
     case 'ups': return trackUPS(tn)
     case 'fedex': return trackFedEx(tn)
-    case 'dhl': return trackDHL(tn)
+    case 'dhl': return trackDHL(tn, recipientPostalCode)
     default:
       throw new Error(`Unsupported carrier for tracking number ${tn}`)
   }
