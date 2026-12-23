@@ -135,6 +135,7 @@ export default function NewShipmentPage() {
   const [euCarrier, setEuCarrier] = useState('')
   const [euTN, setEuTN] = useState('')
   const [euTU, setEuTU] = useState('')
+  const [recipientPostal, setRecipientPostal] = useState('')
   const [orders, setOrders] = useState<{ id: string; code: string; status: string; supplier: { name: string } | null }[]>([])
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>(preOrderId ? [preOrderId] : [])
   const [samples, setSamples] = useState<{ id: string; code: string; status: string; product_variants: { name: string; products: { name: string } | null } | null }[]>([])
@@ -212,6 +213,7 @@ export default function NewShipmentPage() {
       eu_carrier: euCarrier || null,
       eu_tracking_number: euTN || null,
       eu_tracking_url: euTU || null,
+      recipient_postal_code: recipientPostal.trim() || null,
       created_by: user?.id ?? null,
     }).select('id, code').single()
 
@@ -467,6 +469,12 @@ export default function NewShipmentPage() {
               <label className="block text-sm font-medium mb-1.5">Tracking URL</label>
               <input type="url" value={euTU} onChange={e => setEuTU(e.target.value)}
                 className="w-full border border-[var(--border)] rounded-md px-3 py-2 text-sm bg-[var(--background)]" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Recipient Postal Code</label>
+              <input type="text" value={recipientPostal} onChange={e => setRecipientPostal(e.target.value)} placeholder="e.g. 9220"
+                className="w-full border border-[var(--border)] rounded-md px-3 py-2 text-sm font-mono bg-[var(--background)]" />
+              <p className="text-xs text-[var(--muted-foreground)] mt-1">Postal code of the recipient (e.g. 9220). DHL only shows city-level scan locations when it is set.</p>
             </div>
           </CardContent>
         </Card>
