@@ -44,14 +44,14 @@ export async function POST(req: NextRequest) {
   // Only refresh eu_transit shipments — EU carrier APIs are supported
   let query = supabase
     .from('shipments')
-    .select('id, code, eu_carrier, eu_tracking_number, status')
+    .select('id, code, eu_carrier, eu_tracking_number, status, recipient_postal_code')
     .eq('status', 'eu_transit')
 
   if (shipmentId) {
     // Allow refreshing a specific shipment regardless of status
     query = supabase
       .from('shipments')
-      .select('id, code, eu_carrier, eu_tracking_number, status')
+      .select('id, code, eu_carrier, eu_tracking_number, status, recipient_postal_code')
       .eq('id', shipmentId)
   }
 
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      const tracking = await fetchTracking(trackingNumber.trim(), carrier?.toLowerCase())
+      const tracking = await fetchTracking(trackingNumber.trim(), carrier?.toLowerCase(), shp.recipient_postal_code ?? undefined)
 
       // Update shipment row
       const update: Record<string, unknown> = {
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
             location: event.location,
             description: event.description,
           },
-          { ignoreDuplicates: true, onConflict: 'shipment_id,event_date,description' }
+          { ignoreDuplicates: false, onConflict: 'shipment_id,event_date,description' }
         )
       }
 
