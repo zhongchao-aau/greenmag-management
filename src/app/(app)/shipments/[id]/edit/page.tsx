@@ -30,6 +30,7 @@ export default function ShipmentEditPage({ params }: { params: Promise<{ id: str
     eu_carrier: '',
     eu_tracking_number: '',
     eu_tracking_url: '',
+    recipient_postal_code: '',
   })
 
   // Orders
@@ -92,6 +93,7 @@ export default function ShipmentEditPage({ params }: { params: Promise<{ id: str
         eu_carrier: s.eu_carrier ?? '',
         eu_tracking_number: s.eu_tracking_number ?? '',
         eu_tracking_url: s.eu_tracking_url ?? '',
+        recipient_postal_code: s.recipient_postal_code ?? '',
       })
       const orderIds: string[] = (linkedOrders ?? []).map((r: any) => r.order_id as string)
       if (s.order_id && !orderIds.includes(s.order_id)) orderIds.push(s.order_id)
@@ -156,6 +158,7 @@ export default function ShipmentEditPage({ params }: { params: Promise<{ id: str
       eu_carrier: form.eu_carrier || null,
       eu_tracking_number: form.eu_tracking_number || null,
       eu_tracking_url: form.eu_tracking_url || null,
+      recipient_postal_code: form.recipient_postal_code.trim() || null,
     }).eq('id', id)
     if (err) { setError(err.message); setSaving(false); return }
 
@@ -402,6 +405,13 @@ export default function ShipmentEditPage({ params }: { params: Promise<{ id: str
               <label className="block text-sm font-medium mb-1.5">Tracking URL</label>
               <input type="url" value={form.eu_tracking_url} onChange={e => set('eu_tracking_url', e.target.value)}
                 className="w-full border border-[var(--border)] rounded-md px-3 py-2 text-sm bg-[var(--background)]" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Recipient Postal Code</label>
+              <input type="text" value={form.recipient_postal_code} onChange={e => set('recipient_postal_code', e.target.value)}
+                placeholder="e.g. 9220"
+                className="w-full border border-[var(--border)] rounded-md px-3 py-2 text-sm font-mono bg-[var(--background)]" />
+              <p className="text-xs text-[var(--muted-foreground)] mt-1">Postal code of the recipient (e.g. 9220). DHL only shows city-level scan locations when it is set.</p>
             </div>
           </CardContent>
         </Card>
